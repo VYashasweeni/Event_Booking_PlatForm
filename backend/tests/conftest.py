@@ -5,10 +5,10 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 
 # Force an explicitly configured test database before any app modules are imported.
-# Local development defaults to its isolated port-5433 test database; CI passes its service URL.
+# Tests require a separate database because the session fixture drops and recreates its schema.
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL",
-    "postgresql+asyncpg://seatflow@127.0.0.1:5433/seatflow_test",
+    "postgresql+asyncpg://postgres:[YOUR-TEST-DATABASE-PASSWORD]@db.YOUR-TEST-PROJECT-REF.supabase.co:5432/postgres?ssl=require",
 )
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["TEST_DATABASE_URL"] = TEST_DATABASE_URL

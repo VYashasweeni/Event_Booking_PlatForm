@@ -8,8 +8,10 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
-    DATABASE_URL: str = "postgresql+asyncpg://seatflow@127.0.0.1:5433/seatflow"
-    TEST_DATABASE_URL: str = "postgresql+asyncpg://seatflow@127.0.0.1:5433/seatflow_test"
+    # Supabase's direct PostgreSQL endpoint. Set the database password in backend/.env.
+    DATABASE_URL: str = "postgresql+asyncpg://postgres:[YOUR-DATABASE-PASSWORD]@db.htiqmwelaxtagjowblvn.supabase.co:5432/postgres?ssl=require"
+    # Keep tests on a separate database: the test fixture recreates its schema.
+    TEST_DATABASE_URL: str = "postgresql+asyncpg://postgres:[YOUR-TEST-DATABASE-PASSWORD]@db.YOUR-TEST-PROJECT-REF.supabase.co:5432/postgres?ssl=require"
 
     JWT_SECRET: str = "dev-secret-change-me-in-production"
     JWT_ALGORITHM: str = "HS256"

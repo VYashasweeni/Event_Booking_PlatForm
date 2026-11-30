@@ -1,44 +1,14 @@
-# SeatFlow deployment blueprint.
-# Docker is not available on this development machine; local dev uses the isolated
-# PostgreSQL cluster in .dev/pgdata (port 5433). This compose file is the
-# production/local-standard layout for when Docker is available.
+# Application services use the managed Supabase PostgreSQL database configured in .env.
 services:
-  postgres:
-    image: postgres:18
-    container_name: seatflow-postgres
-    ports:
-      - "5432:5432"
-    environment:
-      POSTGRES_USER: seatflow
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the environment}
-      POSTGRES_DB: seatflow
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U seatflow -d seatflow"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-
   migrate:
     build:
       context: ./backend
       dockerfile: Dockerfile
     container_name: seatflow-migrate
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
-      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL for the Compose network}
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the environment}
-      JWT_ALGORITHM: HS256
-      ACCESS_TOKEN_EXPIRE_MINUTES: 30
-      HOLD_TTL_SECONDS: 120
-      MAX_HOLD_TTL_SECONDS: 3600
-      MAX_HOLD_QUANTITY: 10
+      DATABASE_URL: ${DATABASE_URL:?Set the Supabase DATABASE_URL in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       ENVIRONMENT: production
-      LOG_LEVEL: info
-      CORS_ORIGINS: ${CORS_ORIGINS:?Set CORS_ORIGINS in the environment}
     command: alembic upgrade head
     restart: "no"
 
@@ -53,8 +23,8 @@ services:
       migrate:
         condition: service_completed_successfully
     environment:
-      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL for the Compose network}
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the environment}
+      DATABASE_URL: ${DATABASE_URL:?Set the Supabase DATABASE_URL in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       JWT_ALGORITHM: HS256
       ACCESS_TOKEN_EXPIRE_MINUTES: 30
       HOLD_TTL_SECONDS: 120
@@ -62,7 +32,7 @@ services:
       MAX_HOLD_QUANTITY: 10
       ENVIRONMENT: production
       LOG_LEVEL: info
-      CORS_ORIGINS: ${CORS_ORIGINS:?Set CORS_ORIGINS in the environment}
+      CORS_ORIGINS: ${CORS_ORIGINS:?Set CORS_ORIGINS in .env}
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     restart: unless-stopped
 
@@ -86,17 +56,12 @@ services:
       dockerfile: Dockerfile
     container_name: seatflow-worker
     depends_on:
-      postgres:
-        condition: service_healthy
       migrate:
         condition: service_completed_successfully
     environment:
-      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL for the Compose network}
+      DATABASE_URL: ${DATABASE_URL:?Set the Supabase DATABASE_URL in .env}
       HOLD_TTL_SECONDS: 120
       EXPIRATION_BATCH_SIZE: 500
       EXPIRATION_POLL_SECONDS: 5
     command: python -m app.workers.expiration_worker
     restart: unless-stopped
-
-volumes:
-  pgdata:

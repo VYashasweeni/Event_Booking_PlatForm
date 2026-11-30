@@ -1,10 +1,10 @@
 ﻿import { api } from "../client"
-import type { ApiResponse } from "../client"
+import type { AxiosResponse } from "axios"
 
 export interface RegisterData {
+  full_name: string
   email: string
   password: string
-  role?: "USER" | "ORGANIZER"
 }
 
 export interface LoginData {
@@ -13,52 +13,49 @@ export interface LoginData {
 }
 
 export interface RegisterResponse {
-  user: {
-    id: string
-    email: string
-    role: string
-  }
+  user: UserOut
   token: string
 }
 
 export interface LoginResponse {
   token: string
-  user: {
-    id: string
-    email: string
-    role: string
-  }
+}
+
+interface TokenOut {
+  access_token: string
+  token_type: string
+}
+
+interface UserOut {
+  id: string
+  full_name: string
+  email: string
+  role: string
+  is_active: boolean
+  created_at: string
 }
 
 export const register = async (data: RegisterData): Promise<RegisterResponse> => {
-  const response: AxiosResponse<ApiResponse<RegisterResponse>> = await api().post("/api/auth/register", data)
-  if (response.data.success && response.data.data) {
-    return response.data.data
-  }
-  throw new Error(response.data.detail || "Registration failed")
+  const userResponse: AxiosResponse<UserOut> = await api().post("/api/auth/register", data)
+  const tokenResponse: AxiosResponse<TokenOut> = await api().post("/api/auth/login", {
+    email: data.email,
+    password: data.password,
+  })
+  return { user: userResponse.data, token: tokenResponse.data.access_token }
 }
 
 export const login = async (data: LoginData): Promise<LoginResponse> => {
-  const response: AxiosResponse<ApiResponse<LoginResponse>> = await api().post("/api/auth/login", data)
-  if (response.data.success && response.data.data) {
-    return response.data.data
-  }
-  throw new Error(response.data.detail || "Login failed")
+  const response: AxiosResponse<TokenOut> = await api().post("/api/auth/login", data)
+  return { token: response.data.access_token }
 }
 
 export const getCurrentUserId = async (token: string): Promise<string | null> => {
-  const response: AxiosResponse = await api().post("/api/auth/me", {}, {
+  const response: AxiosResponse<UserOut> = await api().get("/api/auth/me", {
     headers: { Authorization: `Bearer ${token}` }
   })
-  if (response.status === 200 && response.data.success && response.data.data) {
-    return response.data.data.user.id
-  }
-  return null
+  return response.data.id
 }
 
-export const logout = async () => {
-  await api().post("/api/auth/login", {}, {
-    headers: { Authorization: "Bearer " + sessionStorage.getItem("seatflow-token") }
-  })
+export const logout = () => {
   sessionStorage.removeItem("seatflow-token")
 }

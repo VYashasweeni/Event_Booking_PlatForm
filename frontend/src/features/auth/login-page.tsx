@@ -1,7 +1,6 @@
-﻿import { useState } from "react"
+﻿import { useState, type FormEvent } from "react"
 import { useNavigate } from "react-router-dom"
 import { login } from "../../lib/auth/authentication"
-import { Input, Button } from "@/components/ui"
 
 export const LoginPage = () => {
   const [email, setEmail] = useState("")
@@ -10,7 +9,8 @@ export const LoginPage = () => {
   const [error, setError] = useState("")
   const navigate = useNavigate()
 
-  const handleLogin = async () => {
+  const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
     setError("")
     try {
       const response = await login({ email, password })
@@ -36,7 +36,7 @@ export const LoginPage = () => {
             <input
               id="email"
               type="email"
-              autocomplete="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -51,7 +51,7 @@ export const LoginPage = () => {
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
-                autocomplete="current-password"
+                autoComplete="current-password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

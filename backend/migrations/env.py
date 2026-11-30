@@ -25,7 +25,8 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # Override the SQLAlchemy URL from settings (env var / .env)
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+# Alembic's ConfigParser treats '%' in URL-encoded database passwords as interpolation.
+config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
 
 target_metadata = Base.metadata
 

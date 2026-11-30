@@ -1,7 +1,8 @@
 # SeatFlow — Testing Strategy
 
-Real PostgreSQL is used for all concurrency and integration tests (never SQLite/mocked DB). The
-test database is a separate schema/database provisioned from the dev cluster on port 5433.
+Real PostgreSQL is used for all concurrency and integration tests (never SQLite/mocked DB). Point
+`TEST_DATABASE_URL` at a separate disposable Supabase project/database; tests drop and recreate its
+tables.
 
 ## Test layout
 
@@ -55,10 +56,11 @@ Assert `available >= 0` and `active_holds + confirmed_bookings <= capacity`.
 ## How to run
 
 ```
-# from backend/
-export DATABASE_URL=postgresql+asyncpg://seatflow@127.0.0.1:5433/seatflow_test
+# from backend/; use a separate test project, never the application database
+$env:TEST_DATABASE_URL="postgresql+asyncpg://postgres:<encoded-password>@db.<test-project-ref>.supabase.co:5432/postgres?ssl=require"
+$env:DATABASE_URL=$env:TEST_DATABASE_URL
 alembic upgrade head
-pytest
+python -m pytest
 ```
 
 Concurrency tests launch many asyncio/threaded clients against the same event and assert the

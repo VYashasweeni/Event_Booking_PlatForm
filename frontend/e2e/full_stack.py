@@ -15,6 +15,7 @@ from typing import Any
 
 import asyncpg
 from playwright.sync_api import sync_playwright
+from sqlalchemy.engine import make_url
 
 
 API_URL = os.getenv("SEATFLOW_E2E_API_URL", "http://127.0.0.1:8000").rstrip("/")
@@ -83,6 +84,7 @@ def run_browser_journey() -> tuple[str, str, str, str]:
 
             # Create and publish through the organizer's actual React form.
             page.goto(f"{WEB_URL}/login", wait_until="networkidle")
+            capture(page, "login-page")
             page.get_by_label("Email address").fill(ORG_EMAIL)
             page.get_by_label("Password", exact=True).fill(ORG_PASSWORD)
             page.get_by_role("button", name="Sign in").click()
@@ -103,6 +105,7 @@ def run_browser_journey() -> tuple[str, str, str, str]:
             # Sign out and register a separate customer through the frontend.
             page.get_by_role("button", name="Sign out").click()
             page.goto(f"{WEB_URL}/register", wait_until="networkidle")
+            capture(page, "signup-page")
             page.get_by_label("Full name").fill("SeatFlow E2E Buyer")
             page.get_by_label("Email address").fill(BUYER_EMAIL)
             page.get_by_label("Password", exact=True).fill(BUYER_PASSWORD)
@@ -115,6 +118,13 @@ def run_browser_journey() -> tuple[str, str, str, str]:
             CREATED_BUYER_ID = buyer_id
             check(buyer["email"] == BUYER_EMAIL and buyer["role"] == "USER",
                   "Registered account did not match the authenticated API identity")
+
+            # The Create event entry is visible to signed-in users, but attendee
+            # accounts must be told why publishing is unavailable.
+            page.get_by_role("link", name="Create event").click()
+            page.get_by_role("heading", name="Organizer access required").wait_for()
+            capture(page, "attendee-access-required")
+            page.get_by_role("link", name="Back to events").click()
 
             # Browse server inventory, request a hold, confirm and inspect history.
             page.goto(f"{WEB_URL}/events", wait_until="networkidle")
@@ -180,8 +190,15 @@ def run_browser_journey() -> tuple[str, str, str, str]:
 
 
 async def cleanup(event_id: str, buyer_id: str, organizer_email: str) -> None:
-    database_url = DB_URL.replace("postgresql+asyncpg://", "postgresql://", 1)
-    connection = await asyncpg.connect(database_url)
+    database_url = make_url(DB_URL)
+    connection = await asyncpg.connect(
+        host=database_url.host,
+        port=database_url.port,
+        user=database_url.username,
+        password=database_url.password,
+        database=database_url.database,
+        ssl="require",
+    )
     try:
         if event_id:
             await connection.execute("DELETE FROM idempotency_records WHERE user_id = $1::uuid", buyer_id) if buyer_id else None

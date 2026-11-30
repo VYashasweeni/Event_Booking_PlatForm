@@ -78,16 +78,15 @@ The repository is a modular monolith with separate frontend and backend applicat
 
 ## Run locally
 
-### 1. Start PostgreSQL
+### 1. Configure Supabase PostgreSQL
 
-Use a PostgreSQL database for both development and tests. For a local database, create a role and
-database named `seatflow`, or update the URLs in `backend/.env` to match your installation.
+Create a Supabase project and copy its database password from Database Settings. Copy
+`backend/.env.example` to `backend/.env` and replace `[YOUR-DATABASE-PASSWORD]` in `DATABASE_URL`.
+URL-encode special characters in the password. The backend connects to
+`db.htiqmwelaxtagjowblvn.supabase.co:5432/postgres` over SSL. Keep the database URL server-side.
 
-The supplied example targets `127.0.0.1:5433`:
-
-```text
-postgresql+asyncpg://seatflow@127.0.0.1:5433/seatflow
-```
+For tests, configure `TEST_DATABASE_URL` to a separate Supabase project/database. The test fixture
+drops and recreates its schema, so never point it at the application database.
 
 ### 2. Configure and start the backend
 
@@ -143,20 +142,19 @@ API origin for a separately hosted frontend such as Vercel.
 
 ### Docker Compose
 
-The current Compose file starts PostgreSQL, runs Alembic migrations, and starts the API,
-expiration worker, and Nginx-served frontend. Copy the root Compose example, replace its development
-values, and start it:
+Compose runs Alembic migrations and starts the API, expiration worker, and Nginx-served frontend.
+It uses Supabase for PostgreSQL. Copy the root environment example, set the database password and
+JWT secret, then start it:
 
 ```powershell
 Copy-Item .env.example .env
-# Edit .env and set unique database and JWT secrets.
+# Edit .env and set the database password and a unique JWT secret.
 docker compose up --build
 ```
 
 Open `http://localhost:5173` for the frontend and `http://localhost:8000/docs` for the API. The
-frontend container proxies `/api` requests to FastAPI, keeping the local Compose UI and API on one
-origin. Docker is not installed in the current development environment, so Compose startup has not
-been verified here.
+frontend container proxies `/api` requests to FastAPI, keeping the Compose UI and API on one
+origin. Docker Compose does not create or run a local PostgreSQL server.
 
 ## Configuration
 
@@ -164,7 +162,8 @@ Backend settings are documented in [`backend/.env.example`](backend/.env.example
 
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | Async PostgreSQL connection URL |
+| `DATABASE_URL` | Supabase async PostgreSQL connection URL (server only) |
+| `TEST_DATABASE_URL` | Isolated test database URL; tests recreate its schema |
 | `JWT_SECRET` | Signing key; production requires a unique value of at least 32 characters |
 | `CORS_ORIGINS` | Comma-separated allowed browser origins; production cannot use `*` |
 | `HOLD_TTL_SECONDS` | Default hold lifetime (120 seconds by default) |
@@ -177,10 +176,11 @@ Never put database credentials or signing secrets in frontend environment variab
 
 ## Tests and checks
 
-Run the backend tests from `backend/` against a real PostgreSQL test database:
+Run the backend tests from `backend/` against a separate PostgreSQL test database (never the
+application database):
 
 ```powershell
-$env:DATABASE_URL = "postgresql+asyncpg://seatflow@127.0.0.1:5433/seatflow_test"
+$env:TEST_DATABASE_URL = "postgresql+asyncpg://postgres:<encoded-test-password>@db.<test-project-ref>.supabase.co:5432/postgres?ssl=require"
 python -m pytest -q
 ```
 

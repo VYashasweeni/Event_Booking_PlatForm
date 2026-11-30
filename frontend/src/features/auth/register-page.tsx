@@ -1,7 +1,6 @@
-﻿import { useState } from "react"
+﻿import { useState, type FormEvent } from "react"
 import { useNavigate } from "react-router-dom"
 import { register } from "../../lib/auth/authentication"
-import { Input, Button } from "@/components/ui"
 
 export const RegisterPage = () => {
   const [name, setName] = useState("")
@@ -11,14 +10,15 @@ export const RegisterPage = () => {
   const [error, setError] = useState("")
   const navigate = useNavigate()
 
-  const handleRegister = async () => {
+  const handleRegister = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
     setError("")
     if (password !== confirmPassword) {
       setError("Passwords do not match")
       return
     }
     try {
-      const response = await register({ email: email, password: password, role: "USER" })
+      const response = await register({ full_name: name, email, password })
       sessionStorage.setItem("seatflow-token", response.token)
       navigate("/events", { replace: true })
     } catch (err: any) {
@@ -52,7 +52,7 @@ export const RegisterPage = () => {
             <input
               id="email"
               type="email"
-              autocomplete="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -67,7 +67,7 @@ export const RegisterPage = () => {
             <input
               id="password"
               type="password"
-              autocomplete="new-password"
+              autoComplete="new-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -82,7 +82,7 @@ export const RegisterPage = () => {
             <input
               id="confirmPassword"
               type="password"
-              autocomplete="confirm-password"
+              autoComplete="new-password"
               required
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}

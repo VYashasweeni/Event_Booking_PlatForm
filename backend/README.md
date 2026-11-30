@@ -1,27 +1,30 @@
 # SeatFlow Backend
 
-FastAPI + SQLAlchemy 2.0 async + asyncpg + Alembic.
+FastAPI + SQLAlchemy async + asyncpg + Alembic, backed by Supabase's managed PostgreSQL database.
 
-## Local dev
+This folder is the Python backend and has no `package.json`; do not run `npm install` here. Install
+its dependencies with `pip`. The `@supabase/server` npm package is not used by this FastAPI app.
 
-```
-cd backend
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
-```
+## Development
 
-The dev PostgreSQL cluster runs on port 5433 (user `seatflow`, database `seatflow`).
-Copy `.env.example` to `.env` and adjust `DATABASE_URL` if needed.
+1. Copy `.env.example` to `.env` and replace `[YOUR-DATABASE-PASSWORD]` in `DATABASE_URL` with the
+   database password from Supabase Database Settings. URL-encode special characters.
+2. Install and run the backend:
 
-```
-alembic upgrade head
-uvicorn app.main:app --reload --port 8000
-python -m app.workers.expiration_worker   # separate process
-```
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1
+   python -m pip install -e ".[dev]"
+   alembic upgrade head
+   uvicorn app.main:app --reload --port 8000
+   ```
+
+3. Run `python -m app.workers.expiration_worker` in a second terminal.
+
+The database URL uses the project's direct PostgreSQL endpoint with SSL. Keep it in the backend
+environment; never expose it to the frontend.
 
 ## Tests
 
-```
-pytest
-```
+Tests recreate their database schema. Set `TEST_DATABASE_URL` to a separate Supabase project/database
+before running `pytest`; never use the production project as the test database.

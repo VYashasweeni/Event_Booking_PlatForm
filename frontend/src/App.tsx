@@ -145,7 +145,7 @@ function Layout() {
             {user && <NavLink className="optional" to="/profile">Profile</NavLink>}
           </nav>
           <div className="nav-actions">
-            {user && ["ORGANIZER", "ADMIN"].includes(user.role) && <Link className="button secondary small optional" to="/organizer/events/new">Create event</Link>}
+            <Link className="button secondary small" to="/organizer/events/new">Create event</Link>
             {loading ? <span className="muted">Loading</span> : user
               ? <button className="button ghost small" onClick={() => { logout(); navigate("/") }}>Sign out</button>
               : <><Link className="button ghost small" to="/login">Sign in</Link><Link className="button small" to="/register">Get started</Link></>}
@@ -904,7 +904,7 @@ function CreateEventPage() {
   const { user } = useAuth(); const navigate = useNavigate()
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false)
   if (!user) return <SignInPrompt title="Create an event" copy="Sign in with an organizer account to publish an event." />
-  if (!["ORGANIZER", "ADMIN"].includes(user.role)) return <section className="card empty"><h2>Organizer access required</h2><p>Only event organizers can publish events.</p><Link className="button secondary" to="/events">Back to events</Link></section>
+  if (!["ORGANIZER", "ADMIN"].includes(user.role)) return <section className="card empty"><h2>Organizer access required</h2><p>This account is registered as an attendee. Ask the project administrator to enable organizer access, then sign in again.</p><Link className="button secondary" to="/events">Back to events</Link></section>
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); const form = new FormData(e.currentTarget); setBusy(true); setError("")
     const starts = String(form.get("starts_at") || "")
