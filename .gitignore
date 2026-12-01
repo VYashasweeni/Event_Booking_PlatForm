@@ -8,8 +8,12 @@ build/
 dist/
 .venv/
 venv/
+# Local environment files and templates (never commit secrets or env examples)
 .env
-.env.local
+.env.example
+.env.*
+**/.env
+**/.env.*
 *.local
 
 # Node
